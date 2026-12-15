@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>네온 머지 2048 — 무료 미니게임 | 한푼</title>
+<meta name="description" content="같은 숫자 타일을 밀어 합치는 2048 퍼즐. 설치·로그인 없이 바로 하고, 최고 점수는 내 브라우저에 저장됩니다.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#0f766e">
+<link rel="canonical" href="https://82citypoppli-commits.github.io/hanpun/games/neon-merge-2048/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="네온 머지 2048 — 무료 미니게임 | 한푼">
+<meta property="og:description" content="같은 숫자 타일을 밀어 합치는 2048 퍼즐. 설치·로그인 없이 바로 하고, 최고 점수는 내 브라우저에 저장됩니다.">
+<meta property="og:site_name" content="한푼">
+<meta property="og:url" content="https://82citypoppli-commits.github.io/hanpun/games/neon-merge-2048/">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="네온 머지 2048 — 무료 미니게임 | 한푼">
+<meta name="twitter:description" content="같은 숫자 타일을 밀어 합치는 2048 퍼즐. 설치·로그인 없이 바로 하고, 최고 점수는 내 브라우저에 저장됩니다.">
+<!-- adsense-site-script: 승인 후 여기에 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-..." crossorigin="anonymous"></script> 와 /ads.txt 를 넣는다 -->
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+/* 네온 머지 2048 — 게임 전용 스타일 (n2048 네임스페이스) */
+.n2048{
+  --bg:#0a0e1a; --panel:#121a2e; --line:#24305a; --ink:#e8eeff; --muted:#93a0c4;
+  background:radial-gradient(120% 90% at 50% 0%,#172141 0%,#0a0e1a 60%);
+  border:1px solid var(--line); border-radius:20px; padding:16px;
+  color:var(--ink); max-width:520px; margin:0 auto;
+  box-shadow:0 20px 50px rgba(6,10,25,.35);
+  font-variant-numeric:tabular-nums;
+  -webkit-user-select:none; user-select:none;
+}
+.n2048 *{box-sizing:border-box}
+.n2048-top{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px}
+.n2048-scores{display:flex; gap:8px}
+.n2048-score{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:6px 12px; min-width:84px; text-align:center}
+.n2048-score span{display:block; font-size:11px; letter-spacing:.06em; color:var(--muted)}
+.n2048-score b{font-size:19px; color:#7dd3fc; text-shadow:0 0 14px rgba(34,211,238,.45)}
+.n2048-btn{
+  appearance:none; border:1px solid #2b6cff; background:linear-gradient(180deg,#2b6cff,#1b45b8);
+  color:#fff; font-weight:800; font-size:13px; padding:9px 14px; border-radius:11px; cursor:pointer;
+  box-shadow:0 6px 18px rgba(43,108,255,.35);
+}
+.n2048-btn:active{transform:translateY(1px)}
+.n2048-board{
+  position:relative; width:100%; aspect-ratio:1/1; touch-action:none;
+  background:linear-gradient(180deg,#0e1526,#0a0f1d); border:1px solid var(--line);
+  border-radius:16px; overflow:hidden;
+  box-shadow:inset 0 0 40px rgba(34,211,238,.06);
+}
+.n2048-board.noanim .n2048-tile{transition:none !important}
+.n2048-board.nudge{animation:nudge .16s ease}
+@keyframes nudge{0%{transform:translateX(0)}30%{transform:translateX(-3px)}60%{transform:translateX(3px)}100%{transform:translateX(0)}}
+.n2048-cells{position:absolute; inset:0; display:grid; grid-template-columns:repeat(4,1fr); grid-template-rows:repeat(4,1fr); gap:var(--gap,8px); padding:var(--gap,8px)}
+.n2048-cell{display:block; background:rgba(255,255,255,.035); border-radius:10px; box-shadow:inset 0 0 0 1px rgba(120,170,255,.06)}
+.n2048-tiles{position:absolute; inset:0}
+.n2048-tile{
+  position:absolute; top:0; left:0; width:var(--cell,60px); height:var(--cell,60px);
+  display:flex; align-items:center; justify-content:center;
+  border-radius:10px; font-weight:900; letter-spacing:-.03em;
+  font-size:calc(var(--cell,60px) * .42); color:#fff;
+  transition:transform .12s ease-in-out;
+  will-change:transform; backface-visibility:hidden;
+}
+.n2048-tile.appear{animation:appear .16s ease}
+.n2048-tile.merged{animation:mergePop .24s cubic-bezier(.2,1.6,.4,1)}
+.n2048-tile.gone{animation:gone .15s ease forwards}
+@keyframes appear{from{transform-origin:center; scale:.2; opacity:.4}to{scale:1; opacity:1}}
+@keyframes mergePop{0%{scale:.55; filter:brightness(1.8)}60%{scale:1.12}100%{scale:1; filter:brightness(1)}}
+@keyframes gone{to{opacity:0; scale:.6}}
+.n2048-tile.v2{background:linear-gradient(160deg,#1d3a63,#16294a); color:#bfe3ff}
+.n2048-tile.v4{background:linear-gradient(160deg,#1e4f8a,#173c68); color:#d6efff}
+.n2048-tile.v8{background:linear-gradient(160deg,#0e7490,#0a5a72); color:#e0fbff; box-shadow:0 0 16px rgba(34,211,238,.25)}
+.n2048-tile.v16{background:linear-gradient(160deg,#0d9488,#0a6f66); color:#eafffb; box-shadow:0 0 18px rgba(45,212,191,.3)}
+.n2048-tile.v32{background:linear-gradient(160deg,#16a34a,#0f7a37); color:#eaffef; box-shadow:0 0 18px rgba(74,222,128,.3)}
+.n2048-tile.v64{background:linear-gradient(160deg,#ca8a04,#9a6703); color:#fff8e1; box-shadow:0 0 18px rgba(250,204,21,.3)}
+.n2048-tile.v128{background:linear-gradient(160deg,#ea580c,#b84309); color:#fff1e8; box-shadow:0 0 20px rgba(251,146,60,.35)}
+.n2048-tile.v256{background:linear-gradient(160deg,#dc2626,#a51c1c); color:#ffecec; box-shadow:0 0 22px rgba(248,113,113,.38)}
+.n2048-tile.v512{background:linear-gradient(160deg,#db2777,#a31a58); color:#ffe9f4; box-shadow:0 0 22px rgba(244,114,182,.4)}
+.n2048-tile.v1024{background:linear-gradient(160deg,#9333ea,#6d1fb0); color:#f6ecff; box-shadow:0 0 24px rgba(192,132,252,.45)}
+.n2048-tile.v2048{background:linear-gradient(160deg,#facc15,#e0930b); color:#231a00; box-shadow:0 0 28px rgba(250,204,21,.6)}
+.n2048-tile.super{background:linear-gradient(160deg,#22d3ee,#0ea5e9); color:#04121a; box-shadow:0 0 30px rgba(34,211,238,.7)}
+.n2048-combo{position:absolute; left:50%; top:12%; transform:translate(-50%,-6px); opacity:0; pointer-events:none;
+  font-weight:900; font-size:18px; color:#22d3ee; text-shadow:0 0 18px rgba(34,211,238,.7); transition:opacity .18s, transform .18s}
+.n2048-combo.show{opacity:1; transform:translate(-50%,-18px)}
+.n2048-combo.big{color:#facc15; text-shadow:0 0 20px rgba(250,204,21,.8); font-size:21px}
+.n2048-overlay{
+  position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+  background:rgba(6,10,22,.86); backdrop-filter:blur(3px); opacity:0; pointer-events:none; transition:opacity .2s; text-align:center; padding:20px;
+}
+.n2048-overlay.show{opacity:1; pointer-events:auto}
+.n2048-overlay h2{margin:0; font-size:24px; color:#fff}
+.n2048-overlay p{margin:4px 0 8px; font-size:13.5px; color:#b9c6e6; line-height:1.6}
+.n2048-overlay button{margin:2px}
+.n2048-overlay [data-continue]{appearance:none; border:1px solid #2b6cff; background:transparent; color:#9dc0ff;
+  font-weight:800; font-size:13px; padding:9px 14px; border-radius:11px; cursor:pointer}
+.n2048-pad{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px; max-width:250px; margin-left:auto; margin-right:auto}
+.n2048-pad button{
+  appearance:none; border:1px solid var(--line); background:var(--panel); color:#cfe0ff;
+  font-size:16px; font-weight:800; padding:10px 0; border-radius:10px; cursor:pointer;
+}
+.n2048-pad button:active{background:#1b2950}
+.n2048-pad .up{grid-column:2}
+.n2048-pad .left{grid-column:1; grid-row:2}
+.n2048-pad .down{grid-column:2; grid-row:2}
+.n2048-pad .right{grid-column:3; grid-row:2}
+.n2048-hint{margin:10px 0 0; font-size:12.5px; color:var(--muted); text-align:center; line-height:1.55}
+.n2048-live{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+@media (max-width:420px){
+  .n2048{padding:12px; border-radius:16px}
+  .n2048-score{min-width:70px; padding:5px 9px}
+  .n2048-score b{font-size:17px}
+  .n2048-tile{font-size:calc(var(--cell,52px) * .4)}
+}
+
+/* 모바일에서 두 번 탭 확대·300ms 지연 방지 */
+.n2048 button,.stk button,.sdk button{touch-action:manipulation}
+
+</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "최고 점수는 어디에 저장되나요?", "acceptedAnswer": {"@type": "Answer", "text": "이 브라우저의 로컬 저장소(localStorage)에만 저장됩니다. 서버로 보내지 않고, 브라우저 기록을 지우면 함께 사라집니다."}}, {"@type": "Question", "name": "휴대폰에서도 할 수 있나요?", "acceptedAnswer": {"@type": "Answer", "text": "네. 화면을 밀거나 게임판 아래 방향 버튼을 누르면 됩니다. 가로·세로 어느 쪽이든 같은 판으로 동작합니다."}}, {"@type": "Question", "name": "2048을 만들면 어떻게 되나요?", "acceptedAnswer": {"@type": "Answer", "text": "달성 화면이 뜨고, 계속하기를 누르면 판이 이어집니다. 최고 점수는 계속 갱신됩니다."}}]}</script>
+</head>
+<body data-tool="">
+<header class="site"><div class="wrap">
+  <a class="brand" href="../../index.html">한푼<span>.</span></a>
+  <nav><a href="../../index.html">홈</a><a href="../../games/index.html">미니게임</a><a href="../../tool-wolse.html">월세 공제</a><a href="../../tool-card.html">카드 공제</a><a href="../../tool-yeonmal.html">연말정산</a><a href="../../tool-silryeong.html">실수령액</a><a href="../../tool-freelance.html">3.3%</a><a href="../../tool-toejik.html">퇴직금</a><a href="../../product.html">유료 키트</a></nav>
+</div></header>
+<main><div class="wrap">
+<span class="kicker">미니게임 · 설치 없이 바로 · 기록은 내 브라우저에만</span>
+<h1>네온 머지 2048 — 숫자 타일 합치기 퍼즐</h1>
+<p class="lead">같은 숫자 타일을 밀어 합쳐 2048을 만드는 퍼즐입니다. 한 판에 3~10분, 설치도 회원가입도 없이 바로 시작합니다.</p>
+
+<div class="n2048" data-game="2048">
+  <div class="n2048-top">
+    <div class="n2048-scores">
+      <div class="n2048-score"><span>점수</span><b data-score>0</b></div>
+      <div class="n2048-score"><span>최고</span><b data-best>0</b></div>
+    </div>
+    <button type="button" class="n2048-btn" data-restart>새 게임</button>
+  </div>
+  <div class="n2048-board" aria-label="2048 게임판">
+    <div class="n2048-cells"></div>
+    <div class="n2048-tiles"></div>
+    <div class="n2048-combo" aria-hidden="true"></div>
+    <div class="n2048-overlay" aria-hidden="true">
+      <h2>게임 오버</h2>
+      <p></p>
+      <button type="button" data-continue hidden>계속하기</button>
+      <button type="button" class="n2048-btn" data-restart>새 게임</button>
+    </div>
+  </div>
+  <div class="n2048-pad">
+    <button type="button" class="up" data-dir="up" aria-label="위로 이동">&#9650;</button>
+    <button type="button" class="left" data-dir="left" aria-label="왼쪽으로 이동">&#9664;</button>
+    <button type="button" class="down" data-dir="down" aria-label="아래로 이동">&#9660;</button>
+    <button type="button" class="right" data-dir="right" aria-label="오른쪽으로 이동">&#9654;</button>
+  </div>
+  <p class="n2048-hint">방향키·WASD 또는 게임판을 밀어서 이동합니다. 같은 숫자가 만나면 합쳐집니다.</p>
+  <p class="n2048-live" aria-live="polite"></p>
+</div>
+
+<h2>조작법과 규칙</h2>
+<table class="tbl"><tbody><tr><th>이동</th><td>방향키·WASD 또는 게임판을 손가락으로 밀면 모든 타일이 그 방향으로 이동합니다.</td></tr><tr><th>합치기</th><td>같은 숫자가 만나면 하나로 합쳐지고, 합쳐진 값이 그대로 점수가 됩니다.</td></tr><tr><th>새 타일</th><td>움직임이 성공할 때마다 빈 칸에 2 또는 4가 하나 생깁니다.</td></tr><tr><th>종료</th><td>빈 칸이 없고 위아래·좌우에 같은 숫자도 없으면 판이 끝납니다.</td></tr><tr><th>콤보</th><td>한 번의 이동에서 두 쌍 이상 합치면 화면에 콤보가 표시됩니다. 점수가 빠르게 오릅니다.</td></tr></tbody></table>
+<!-- ad-slot: game-mid — 광고 자리(승인 후 애드센스 코드로 교체) --><aside class="ad-slot" data-ad-slot="game-mid" aria-label="광고"><span class="ad-slot-tag">AD</span><span class="ad-slot-note">광고 영역</span></aside>
+<h2>점수를 올리는 요령</h2>
+<ul class="acts"><li>가장 큰 타일을 한쪽 구석에 고정하고, 그 타일을 움직이지 않는 방향으로만 밀면 오래 갑니다.</li><li>위·아래를 번갈아 쓰면 판이 금방 막힙니다. 주 방향을 하나 정해 두세요.</li><li>2048을 만들면 끝이 아니라 <b>계속하기</b>로 더 큰 타일에 도전할 수 있습니다.</li></ul>
+<h2>기록과 개인정보</h2>
+<p>최고 기록은 이 브라우저의 로컬 저장소에만 저장됩니다. 이름·전화번호 같은 정보를 받지 않고,
+입력한 내용을 서버로 보내지 않습니다. 브라우저 기록을 지우면 기록도 함께 사라집니다.
+자세한 내용은 <a href="../../privacy.html">개인정보처리방침</a>에 있습니다.</p>
+<h2>자주 묻는 질문</h2><details><summary>최고 점수는 어디에 저장되나요?</summary><p>이 브라우저의 로컬 저장소(localStorage)에만 저장됩니다. 서버로 보내지 않고, 브라우저 기록을 지우면 함께 사라집니다.</p></details><details><summary>휴대폰에서도 할 수 있나요?</summary><p>네. 화면을 밀거나 게임판 아래 방향 버튼을 누르면 됩니다. 가로·세로 어느 쪽이든 같은 판으로 동작합니다.</p></details><details><summary>2048을 만들면 어떻게 되나요?</summary><p>달성 화면이 뜨고, 계속하기를 누르면 판이 이어집니다. 최고 점수는 계속 갱신됩니다.</p></details>
+<h2>다른 게임</h2>
+<div class="related"><a href="../index.html">미니게임 전체</a><a href="../stack-tower/index.html">스택 타워</a><a href="../puzzle-match/index.html">미니 스도쿠</a></div>
+<h2>함께 쓰면 좋은 계산기</h2>
+<div class="related">
+  <a href="../../tool-yeonmal.html">연말정산 환급액</a>
+  <a href="../../tool-wolse.html">월세 세액공제</a>
+  <a href="../../tool-silryeong.html">2026 실수령액</a>
+</div>
+<p class="note">기준 확인일 2026-12-16 · 이 게임은 외부 라이브러리나 CDN 없이 순수 HTML/CSS/JS로 동작하며, 한 번 열어 두면 인터넷 없이도 플레이할 수 있습니다.</p>
+<!-- ad-slot: game-bottom — 광고 자리(승인 후 애드센스 코드로 교체) --><aside class="ad-slot" data-ad-slot="game-bottom" aria-label="광고"><span class="ad-slot-tag">AD</span><span class="ad-slot-note">광고 영역</span></aside>
+<!-- ad-slot: in-content — 광고 자리(승인 후 애드센스 코드로 교체) --><aside class="ad-slot" data-ad-slot="in-content" aria-label="광고"><span class="ad-slot-tag">AD</span><span class="ad-slot-note">광고 영역</span></aside>
+</div></main>
+<footer class="site"><div class="wrap">
+  <p><b>한푼</b> — 직장인 돈 계산, 1분에 끝.</p>
+  <p>모든 계산은 방문자의 브라우저에서만 실행되며, 입력한 값은 서버로 전송·저장되지 않습니다.</p>
+  <p>기준 확인일 2026-12-16 · 근거: 국세청 안내, 조세특례제한법, 소득세법, 4대사회보험 정보연계센터</p>
+  <p>본 사이트의 결과는 참고용 추정값이며 세무·법률 자문이 아닙니다. 최종 금액은 회사 연말정산, 홈택스, 세무 전문가 확인을 우선하세요.</p>
+  <p class="foot-nav"><a href="../../index.html">계산기 전체</a> · <a href="../../games/index.html">미니게임</a> · <a href="../../product.html">유료 키트</a> · <a href="../../about.html">사이트 소개</a> · <a href="../../contact.html">문의</a> · <a href="../../privacy.html">개인정보처리방침</a> · <a href="../../terms.html">이용약관</a></p>
+  <p class="foot-copy">© 2026 한푼 · 개인이 운영하며 페이지의 광고로 운영비를 충당합니다.</p>
+</div></footer>
+<script src="../../assets/calc.js" defer></script>
+<script>
+/* 네온 머지 2048 — 외부 라이브러리·CDN 없이 도는 순수 JS.
+   같은 파일이 사이트(/games/neon-merge-2048/)와 itch.io ZIP 안에서 그대로 쓰인다. */
+(function () {
+  'use strict';
+
+  var SIZE = 4;
+  var BEST_KEY = 'hanpun.2048.best';
+  var MAX_KEY = 'hanpun.2048.max';
+
+  var mem = {};
+  function lsGet(k) {
+    try { return window.localStorage.getItem(k); } catch (e) { return mem[k] || null; }
+  }
+  function lsSet(k, v) {
+    mem[k] = String(v);
+    try { window.localStorage.setItem(k, String(v)); } catch (e) {}
+  }
+
+  var root = document.querySelector('[data-game="2048"]');
+  if (!root) { return; }
+
+  var boardEl = root.querySelector('.n2048-board');
+  var cellsEl = root.querySelector('.n2048-cells');
+  var tilesEl = root.querySelector('.n2048-tiles');
+  var scoreEl = root.querySelector('[data-score]');
+  var bestEl = root.querySelector('[data-best]');
+  var comboEl = root.querySelector('.n2048-combo');
+  var liveEl = root.querySelector('.n2048-live');
+  var overlay = root.querySelector('.n2048-overlay');
+  var overlayTitle = overlay.querySelector('h2');
+  var overlayText = overlay.querySelector('p');
+  var continueBtn = overlay.querySelector('[data-continue]');
+  var restartBtns = root.querySelectorAll('[data-restart]');
+
+  var grid, score, best, over, won, keepPlaying, uid, gap, cell;
+
+  best = parseInt(lsGet(BEST_KEY), 10) || 0;
+
+  function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+  function emptyGrid() {
+    var g = [], r;
+    for (r = 0; r < SIZE; r++) { g.push([null, null, null, null]); }
+    return g;
+  }
+
+  function metrics() {
+    var w = boardEl.clientWidth || 320;
+    gap = Math.max(6, Math.round(w * 0.021));
+    cell = (w - gap * (SIZE + 1)) / SIZE;
+    boardEl.style.setProperty('--gap', gap + 'px');
+    boardEl.style.setProperty('--cell', cell + 'px');
+  }
+
+  function xy(r, c) {
+    return {
+      x: Math.round(gap + c * (cell + gap)),
+      y: Math.round(gap + r * (cell + gap))
+    };
+  }
+
+  function place(t) {
+    var p = xy(t.r, t.c);
+    t.el.style.transform = 'translate(' + p.x + 'px,' + p.y + 'px)';
+  }
+
+  function tileClass(v) {
+    return v > 2048 ? 'n2048-tile super' : 'n2048-tile v' + v;
+  }
+
+  function createTile(r, c, v, opts) {
+    opts = opts || {};
+    var el = document.createElement('div');
+    el.className = tileClass(v);
+    el.textContent = v;
+    el.setAttribute('aria-hidden', 'true');
+    var t = { id: uid++, v: v, r: r, c: c, el: el };
+    if (opts.appear) { el.className += ' appear'; }
+    if (opts.merged) { el.className += ' merged'; }
+    tilesEl.appendChild(el);
+    var p = xy(r, c);
+    el.style.transform = 'translate(' + p.x + 'px,' + p.y + 'px)';
+    return t;
+  }
+
+  function buildCells() {
+    var html = '', i;
+    for (i = 0; i < SIZE * SIZE; i++) { html += '<i class="n2048-cell"></i>'; }
+    cellsEl.innerHTML = html;
+  }
+
+  function updateScore() {
+    scoreEl.textContent = fmt(score);
+    if (score > best) {
+      best = score;
+      lsSet(BEST_KEY, best);
+    }
+    bestEl.textContent = fmt(best);
+    if (liveEl) { liveEl.textContent = '점수 ' + fmt(score) + ', 최고 ' + fmt(best); }
+  }
+
+  function maxTile() {
+    var m = 0, r, c, t;
+    for (r = 0; r < SIZE; r++) {
+      for (c = 0; c < SIZE; c++) {
+        t = grid[r][c];
+        if (t && t.v > m) { m = t.v; }
+      }
+    }
+    return m;
+  }
+
+  function empties() {
+    var list = [], r, c;
+    for (r = 0; r < SIZE; r++) {
+      for (c = 0; c < SIZE; c++) { if (!grid[r][c]) { list.push([r, c]); } }
+    }
+    return list;
+  }
+
+  function addRandom() {
+    var free = empties();
+    if (!free.length) { return; }
+    var pick = free[Math.floor(Math.random() * free.length)];
+    var v = Math.random() < 0.9 ? 2 : 4;
+    grid[pick[0]][pick[1]] = createTile(pick[0], pick[1], v, { appear: true });
+  }
+
+  function canMove() {
+    if (empties().length) { return true; }
+    var r, c, v;
+    for (r = 0; r < SIZE; r++) {
+      for (c = 0; c < SIZE; c++) {
+        v = grid[r][c].v;
+        if (c + 1 < SIZE && grid[r][c + 1].v === v) { return true; }
+        if (r + 1 < SIZE && grid[r + 1][c].v === v) { return true; }
+      }
+    }
+    return false;
+  }
+
+  function lines(dir) {
+    var out = [], i, j, line;
+    for (i = 0; i < SIZE; i++) {
+      line = [];
+      for (j = 0; j < SIZE; j++) {
+        if (dir === 'left') { line.push([i, j]); }
+        else if (dir === 'right') { line.push([i, SIZE - 1 - j]); }
+        else if (dir === 'up') { line.push([j, i]); }
+        else { line.push([SIZE - 1 - j, i]); }
+      }
+      out.push(line);
+    }
+    return out;
+  }
+
+  var comboTimer = null;
+  function showGain(gained, merges) {
+    if (!comboEl) { return; }
+    if (gained <= 0) { comboEl.textContent = ''; comboEl.className = 'n2048-combo'; return; }
+    comboEl.textContent = (merges >= 2 ? '콤보 ×' + merges + '  ' : '') + '+' + fmt(gained);
+    comboEl.className = 'n2048-combo show' + (merges >= 2 ? ' big' : '');
+    if (comboTimer) { clearTimeout(comboTimer); }
+    comboTimer = setTimeout(function () { comboEl.className = 'n2048-combo'; }, 700);
+  }
+
+  function shakeBoard() {
+    boardEl.classList.remove('nudge');
+    /* 강제 리플로우로 같은 애니메이션을 다시 재생한다 */
+    void boardEl.offsetWidth;
+    boardEl.classList.add('nudge');
+  }
+
+  function move(dir) {
+    if (over || won) { return false; }
+    var moved = false, gained = 0, merges = 0;
+    var next = emptyGrid(), toRemove = [];
+
+    lines(dir).forEach(function (line) {
+      var tiles = [], i;
+      for (i = 0; i < line.length; i++) {
+        var t = grid[line[i][0]][line[i][1]];
+        if (t) { tiles.push(t); }
+      }
+      var packed = [];
+      for (i = 0; i < tiles.length; i++) {
+        var a = tiles[i], b = tiles[i + 1];
+        if (b && b.v === a.v) { packed.push({ v: a.v * 2, a: a, b: b }); i++; }
+        else { packed.push({ v: a.v, a: a }); }
+      }
+      packed.forEach(function (o, idx) {
+        var rc = line[idx];
+        if (o.b) {
+          var mergedTile = createTile(rc[0], rc[1], o.v, { merged: true });
+          next[rc[0]][rc[1]] = mergedTile;
+          toRemove.push(o.a, o.b);
+          gained += o.v;
+          merges++;
+          moved = true;
+        } else {
+          if (o.a.r !== rc[0] || o.a.c !== rc[1]) {
+            o.a.r = rc[0];
+            o.a.c = rc[1];
+            place(o.a);
+            moved = true;
+          }
+          next[rc[0]][rc[1]] = o.a;
+        }
+      });
+    });
+
+    if (!moved) {
+      shakeBoard();
+      return false;
+    }
+
+    toRemove.forEach(function (t) {
+      t.el.className += ' gone';
+      setTimeout(function () {
+        if (t.el.parentNode) { t.el.parentNode.removeChild(t.el); }
+      }, 150);
+    });
+
+    grid = next;
+    score += gained;
+    updateScore();
+    showGain(gained, merges);
+    addRandom();
+
+    if (maxTile() >= 2048 && !keepPlaying) {
+      won = true;
+      showOverlay('2048 달성!', '여기서 멈춰도 충분합니다. 계속하면 더 큰 타일에 도전할 수 있어요.', true);
+      return true;
+    }
+    if (!canMove()) {
+      over = true;
+      showOverlay('게임 오버', '이번 판 점수는 ' + fmt(score) + '점입니다. 최고 기록은 ' + fmt(best) + '점.', false);
+    }
+    return true;
+  }
+
+  function showOverlay(title, text, canContinue) {
+    overlayTitle.textContent = title;
+    overlayText.textContent = text;
+    continueBtn.hidden = !canContinue;
+    overlay.classList.add('show');
+    overlay.setAttribute('aria-hidden', 'false');
+  }
+
+  function hideOverlay() {
+    overlay.classList.remove('show');
+    overlay.setAttribute('aria-hidden', 'true');
+  }
+
+  function newGame() {
+    if (tilesEl) { tilesEl.innerHTML = ''; }
+    grid = emptyGrid();
+    score = 0;
+    over = false;
+    won = false;
+    keepPlaying = false;
+    uid = 1;
+    hideOverlay();
+    updateScore();
+    addRandom();
+    addRandom();
+    if (comboEl) { comboEl.textContent = ''; comboEl.className = 'n2048-combo'; }
+  }
+
+  function relayout() {
+    var r, c, t;
+    if (!grid) { return; }
+    metrics();
+    boardEl.classList.add('noanim');
+    for (r = 0; r < SIZE; r++) {
+      for (c = 0; c < SIZE; c++) {
+        t = grid[r][c];
+        if (t) { place(t); }
+      }
+    }
+    void boardEl.offsetWidth;
+    boardEl.classList.remove('noanim');
+  }
+
+  var KEYS = {
+    ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down',
+    a: 'left', d: 'right', w: 'up', s: 'down', A: 'left', D: 'right', W: 'up', S: 'down'
+  };
+
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) { return; }
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') { return; }
+    if (e.key === 'r' || e.key === 'R') { e.preventDefault(); newGame(); return; }
+    var dir = KEYS[e.key];
+    if (!dir) { return; }
+    e.preventDefault();
+    move(dir);
+  }, { passive: false });
+
+  var start = null;
+  boardEl.addEventListener('touchstart', function (e) {
+    if (!e.touches || !e.touches.length) { return; }
+    start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  }, { passive: true });
+  boardEl.addEventListener('touchmove', function (e) {
+    if (e.cancelable) { e.preventDefault(); }
+  }, { passive: false });
+  boardEl.addEventListener('touchend', function (e) {
+    if (!start) { return; }
+    var t = e.changedTouches && e.changedTouches[0];
+    if (!t) { start = null; return; }
+    var dx = t.clientX - start.x, dy = t.clientY - start.y;
+    start = null;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) { return; }
+    move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+  }, { passive: true });
+
+  var mouseStart = null;
+  boardEl.addEventListener('mousedown', function (e) { mouseStart = { x: e.clientX, y: e.clientY }; });
+  window.addEventListener('mouseup', function (e) {
+    if (!mouseStart) { return; }
+    var dx = e.clientX - mouseStart.x, dy = e.clientY - mouseStart.y;
+    mouseStart = null;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 30) { return; }
+    move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+  });
+
+  Array.prototype.forEach.call(root.querySelectorAll('[data-dir]'), function (btn) {
+    btn.addEventListener('click', function () { move(btn.getAttribute('data-dir')); });
+  });
+
+  Array.prototype.forEach.call(restartBtns, function (b) {
+    b.addEventListener('click', function (e) { e.preventDefault(); newGame(); });
+  });
+
+  continueBtn.addEventListener('click', function () {
+    keepPlaying = true;
+    won = false;
+    hideOverlay();
+  });
+
+  buildCells();
+  metrics();
+  newGame();
+  window.addEventListener('resize', relayout);
+  window.addEventListener('orientationchange', function () { setTimeout(relayout, 120); });
+
+  /* 검증용 읽기 전용 창구 (게임 동작에는 영향 없음) */
+  window.Hanpun2048 = {
+    snapshot: function () {
+      return {
+        grid: grid.map(function (row) { return row.map(function (t) { return t ? t.v : 0; }); }),
+        score: score, best: best, over: over, won: won
+      };
+    },
+    move: move,
+    newGame: newGame
+  };
+})();
+
+</script>
+</body>
+</html>

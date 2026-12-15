@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>미니 스도쿠 — 무료 미니게임 | 한푼</title>
+<meta name="description" content="가로·세로·3×3 칸에 1~9를 한 번씩 채우는 스도쿠. 날짜로 만든 오늘의 퍼즐과 난이도별 최고 클리어 타임을 제공합니다.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#0f766e">
+<link rel="canonical" href="https://82citypoppli-commits.github.io/hanpun/games/puzzle-match/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="미니 스도쿠 — 무료 미니게임 | 한푼">
+<meta property="og:description" content="가로·세로·3×3 칸에 1~9를 한 번씩 채우는 스도쿠. 날짜로 만든 오늘의 퍼즐과 난이도별 최고 클리어 타임을 제공합니다.">
+<meta property="og:site_name" content="한푼">
+<meta property="og:url" content="https://82citypoppli-commits.github.io/hanpun/games/puzzle-match/">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="미니 스도쿠 — 무료 미니게임 | 한푼">
+<meta name="twitter:description" content="가로·세로·3×3 칸에 1~9를 한 번씩 채우는 스도쿠. 날짜로 만든 오늘의 퍼즐과 난이도별 최고 클리어 타임을 제공합니다.">
+<!-- adsense-site-script: 승인 후 여기에 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-..." crossorigin="anonymous"></script> 와 /ads.txt 를 넣는다 -->
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+/* 미니 스도쿠 — 게임 전용 스타일 (sdk 네임스페이스) */
+.sdk{
+  --line:#24305a; --panel:#121a2e; --ink:#e8eeff; --muted:#93a0c4; --accent:#22d3ee;
+  background:radial-gradient(120% 90% at 50% 0%,#172141 0%,#0a0e1a 62%);
+  border:1px solid var(--line); border-radius:20px; padding:14px;
+  color:var(--ink); max-width:520px; margin:0 auto;
+  box-shadow:0 20px 50px rgba(6,10,25,.35);
+  font-variant-numeric:tabular-nums; -webkit-user-select:none; user-select:none;
+}
+.sdk *{box-sizing:border-box}
+.sdk .sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+.sdk-top{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px}
+.sdk-meta{display:flex; gap:6px}
+.sdk-stat{background:var(--panel); border:1px solid var(--line); border-radius:11px; padding:5px 10px; min-width:62px; text-align:center}
+.sdk-stat span{display:block; font-size:10.5px; letter-spacing:.05em; color:var(--muted)}
+.sdk-stat b{font-size:16px; color:#a5f3fc}
+.sdk-levels{display:flex; gap:6px}
+.sdk-levels button{
+  appearance:none; border:1px solid var(--line); background:var(--panel); color:#b9c6e6;
+  font-size:12.5px; font-weight:700; padding:7px 11px; border-radius:10px; cursor:pointer;
+}
+.sdk-levels button.on{border-color:#22d3ee; color:#031018; background:linear-gradient(180deg,#67e8f9,#22d3ee); box-shadow:0 6px 16px rgba(34,211,238,.3)}
+.sdk-stage{position:relative}
+.sdk-board{
+  display:grid; grid-template-columns:repeat(9,1fr); grid-template-rows:repeat(9,1fr);
+  aspect-ratio:1/1; width:100%; gap:1px; background:#2a3a66; border:2px solid #3b5599;
+  border-radius:12px; overflow:hidden; touch-action:manipulation;
+}
+.sdk-cell{
+  appearance:none; border:0; padding:0; margin:0; background:#0d1424; color:#e8eeff;
+  display:flex; align-items:center; justify-content:center; position:relative;
+  font-family:inherit; font-weight:600; font-size:clamp(15px,4.4vw,22px);
+  cursor:pointer; line-height:1; transition:background .08s;
+}
+.sdk-cell.edge-r{box-shadow:inset -2px 0 0 #3b5599}
+.sdk-cell.edge-b{box-shadow:inset 0 -2px 0 #3b5599}
+.sdk-cell.given{color:#cfe0ff; font-weight:800; background:#131c31}
+.sdk-cell.peer{background:#16223c}
+.sdk-cell.same{background:#123a4a; color:#a5f3fc}
+.sdk-cell.sel{background:#0e5f74; box-shadow:inset 0 0 0 2px #22d3ee}
+.sdk-cell.bad{color:#fca5a5}
+.sdk-cell.bad .sdk-v{text-decoration:line-through; text-decoration-thickness:1.5px}
+.sdk-cell:focus-visible{outline:2px solid #facc15; outline-offset:-2px; z-index:2}
+.sdk-v{display:block}
+.sdk-notes{position:absolute; inset:1px; display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr); pointer-events:none}
+.sdk-notes:empty{display:none}
+.sdk-notes i{font-style:normal; font-size:clamp(6px,1.55vw,9px); color:#7c8cb5; display:flex; align-items:center; justify-content:center; line-height:1}
+.sdk-tools{display:flex; gap:6px; margin-top:10px; flex-wrap:wrap}
+.sdk-tools button, .sdk-actions button{
+  flex:1 1 auto; appearance:none; border:1px solid var(--line); background:var(--panel); color:#cfe0ff;
+  font-size:12.5px; font-weight:700; padding:9px 8px; border-radius:10px; cursor:pointer; white-space:nowrap;
+}
+.sdk-tools button.on{border-color:#22d3ee; color:#031018; background:linear-gradient(180deg,#67e8f9,#22d3ee)}
+.sdk-tools button:disabled{opacity:.45; cursor:default}
+.sdk-numpad{display:grid; grid-template-columns:repeat(9,1fr); gap:4px; margin-top:8px}
+.sdk-numpad button{
+  appearance:none; border:1px solid var(--line); background:#16203a; color:#e8eeff;
+  font-size:clamp(14px,3.6vw,18px); font-weight:800; padding:11px 0; border-radius:9px; cursor:pointer;
+}
+.sdk-numpad button:active{background:#1f4a63; color:#a5f3fc}
+.sdk-actions{display:flex; gap:6px; margin-top:8px}
+.sdk-actions button:first-child{border-color:#2b6cff; color:#9dc0ff}
+.sdk-overlay{
+  position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+  background:rgba(6,10,22,.86); backdrop-filter:blur(3px); opacity:0; pointer-events:none; transition:opacity .2s;
+  text-align:center; padding:20px; border-radius:12px;
+}
+.sdk-overlay.show{opacity:1; pointer-events:auto}
+.sdk-overlay h2{margin:0; font-size:22px; color:#fff}
+.sdk-overlay p{margin:2px 0 8px; font-size:13.5px; color:#b9c6e6; line-height:1.6}
+.sdk-overlay button{
+  appearance:none; border:1px solid #22d3ee; background:linear-gradient(180deg,#67e8f9,#22d3ee);
+  color:#031018; font-weight:900; font-size:13.5px; padding:10px 18px; border-radius:11px; cursor:pointer;
+}
+.sdk-hint{margin:10px 0 0; font-size:12.5px; color:var(--muted); text-align:center; line-height:1.55}
+@media (max-width:420px){
+  .sdk{padding:10px; border-radius:16px}
+  .sdk-stat{min-width:54px; padding:4px 8px}
+  .sdk-stat b{font-size:14.5px}
+  .sdk-levels button{padding:6px 9px}
+}
+
+</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "오늘의 퍼즐은 매일 같은가요?", "acceptedAnswer": {"@type": "Answer", "text": "네. 날짜로 퍼즐을 만들어 내므로 같은 날에는 같은 문제가 나옵니다. 난이도 버튼을 누르면 새 퍼즐이 생성됩니다."}}, {"@type": "Question", "name": "기록은 어디에 저장되나요?", "acceptedAnswer": {"@type": "Answer", "text": "최고 클리어 타임을 이 브라우저의 로컬 저장소에 저장합니다. 서버 전송은 없고, 기록을 지우면 함께 사라집니다."}}, {"@type": "Question", "name": "인터넷 없이도 되나요?", "acceptedAnswer": {"@type": "Answer", "text": "네. 퍼즐 생성과 채점이 모두 브라우저 안에서 실행되어, 한 번 페이지를 열어 두면 오프라인에서도 플레이할 수 있습니다."}}]}</script>
+</head>
+<body data-tool="">
+<header class="site"><div class="wrap">
+  <a class="brand" href="../../index.html">한푼<span>.</span></a>
+  <nav><a href="../../index.html">홈</a><a href="../../games/index.html">미니게임</a><a href="../../tool-wolse.html">월세 공제</a><a href="../../tool-card.html">카드 공제</a><a href="../../tool-yeonmal.html">연말정산</a><a href="../../tool-silryeong.html">실수령액</a><a href="../../tool-freelance.html">3.3%</a><a href="../../tool-toejik.html">퇴직금</a><a href="../../product.html">유료 키트</a></nav>
+</div></header>
+<main><div class="wrap">
+<span class="kicker">미니게임 · 설치 없이 바로 · 기록은 내 브라우저에만</span>
+<h1>미니 스도쿠 — 매일 새 퍼즐, 난이도 3단계</h1>
+<p class="lead">가로·세로·3×3 칸에 1~9를 한 번씩 채우는 퍼즐입니다. 오늘의 퍼즐은 날짜로 만들어져 매일 바뀌고, 난이도별 최고 기록이 저장됩니다.</p>
+
+<div class="sdk" data-game="sudoku">
+  <div class="sdk-top">
+    <div class="sdk-meta">
+      <div class="sdk-stat"><span>시간</span><b data-time>00:00</b></div>
+      <div class="sdk-stat"><span>최고</span><b data-best>-</b></div>
+      <div class="sdk-stat"><span>채운 칸</span><b data-fill>0/81</b></div>
+    </div>
+    <div class="sdk-levels" role="group" aria-label="난이도">
+      <button type="button" data-level="easy">쉬움</button>
+      <button type="button" class="on" data-level="normal" aria-pressed="true">보통</button>
+      <button type="button" data-level="hard">어려움</button>
+    </div>
+  </div>
+  <div class="sdk-stage">
+    <div class="sdk-board" role="grid" aria-label="스도쿠 판"></div>
+    <div class="sdk-overlay" aria-hidden="true">
+      <h2>완성했습니다</h2>
+      <p></p>
+      <button type="button" data-again>새 퍼즐</button>
+    </div>
+  </div>
+  <div class="sdk-tools">
+    <button type="button" data-mode>메모 꺼짐</button>
+    <button type="button" data-hint>힌트 3</button>
+    <button type="button" data-erase>지우기</button>
+    <button type="button" data-new>새 퍼즐</button>
+  </div>
+  <div class="sdk-numpad">
+    <button type="button" data-num="1">1</button><button type="button" data-num="2">2</button><button type="button" data-num="3">3</button>
+    <button type="button" data-num="4">4</button><button type="button" data-num="5">5</button><button type="button" data-num="6">6</button>
+    <button type="button" data-num="7">7</button><button type="button" data-num="8">8</button><button type="button" data-num="9">9</button>
+  </div>
+  <div class="sdk-actions">
+    <button type="button" data-daily>오늘의 퍼즐</button>
+  </div>
+  <p class="sdk-hint">칸을 고르고 숫자를 누르세요. 방향키 이동 · 1~9 입력 · Backspace 지우기.</p>
+</div>
+
+<h2>조작법과 규칙</h2>
+<table class="tbl"><tbody><tr><th>목표</th><td>빈칸에 1~9를 넣어 모든 행·열·3×3 상자에 같은 숫자가 두 번 나오지 않게 합니다.</td></tr><tr><th>입력</th><td>칸을 고르고 아래 숫자를 누르거나 키보드 1~9를 입력합니다. 같은 숫자를 다시 누르면 지워집니다.</td></tr><tr><th>메모</th><td>메모를 켜면 후보 숫자를 작게 적어 둘 수 있습니다. 확정 전 후보 정리에 유용합니다.</td></tr><tr><th>힌트</th><td>한 판에 3번까지 정답 칸을 열 수 있습니다.</td></tr><tr><th>기록</th><td>완성하면 걸린 시간이 난이도별 최고 기록과 비교됩니다. 오늘의 퍼즐 기록은 날짜별로 따로 남습니다.</td></tr></tbody></table>
+<!-- ad-slot: game-mid — 광고 자리(승인 후 애드센스 코드로 교체) --><aside class="ad-slot" data-ad-slot="game-mid" aria-label="광고"><span class="ad-slot-tag">AD</span><span class="ad-slot-note">광고 영역</span></aside>
+<h2>점수를 올리는 요령</h2>
+<ul class="acts"><li>후보가 가장 적은 칸부터 채우면 막히는 시간이 줄어듭니다.</li><li>행·열보다 <b>3×3 상자</b>를 먼저 훑으면 숨은 숫자가 잘 보입니다.</li><li>어려움 난이도는 힌트를 아끼지 말고 초반에 쓰는 편이 시간이 덜 걸립니다.</li></ul>
+<h2>기록과 개인정보</h2>
+<p>최고 기록은 이 브라우저의 로컬 저장소에만 저장됩니다. 이름·전화번호 같은 정보를 받지 않고,
+입력한 내용을 서버로 보내지 않습니다. 브라우저 기록을 지우면 기록도 함께 사라집니다.
+자세한 내용은 <a href="../../privacy.html">개인정보처리방침</a>에 있습니다.</p>
+<h2>자주 묻는 질문</h2><details><summary>오늘의 퍼즐은 매일 같은가요?</summary><p>네. 날짜로 퍼즐을 만들어 내므로 같은 날에는 같은 문제가 나옵니다. 난이도 버튼을 누르면 새 퍼즐이 생성됩니다.</p></details><details><summary>기록은 어디에 저장되나요?</summary><p>최고 클리어 타임을 이 브라우저의 로컬 저장소에 저장합니다. 서버 전송은 없고, 기록을 지우면 함께 사라집니다.</p></details><details><summary>인터넷 없이도 되나요?</summary><p>네. 퍼즐 생성과 채점이 모두 브라우저 안에서 실행되어, 한 번 페이지를 열어 두면 오프라인에서도 플레이할 수 있습니다.</p></details>
+<h2>다른 게임</h2>
+<div class="related"><a href="../index.html">미니게임 전체</a><a href="../neon-merge-2048/index.html">네온 머지 2048</a><a href="../stack-tower/index.html">스택 타워</a></div>
+<h2>함께 쓰면 좋은 계산기</h2>
+<div class="related">
+  <a href="../../tool-yeonmal.html">연말정산 환급액</a>
+  <a href="../../tool-wolse.html">월세 세액공제</a>
+  <a href="../../tool-silryeong.html">2026 실수령액</a>
+</div>
+<p class="note">기준 확인일 2026-12-16 · 이 게임은 외부 라이브러리나 CDN 없이 순수 HTML/CSS/JS로 동작하며, 한 번 열어 두면 인터넷 없이도 플레이할 수 있습니다.</p>
+<!-- ad-slot: game-bottom — 광고 자리(승인 후 애드센스 코드로 교체) --><aside class="ad-slot" data-ad-slot="game-bottom" aria-label="광고"><span class="ad-slot-tag">AD</span><span class="ad-slot-note">광고 영역</span></aside>
+<!-- ad-slot: in-content — 광고 자리(승인 후 애드센스 코드로 교체) --><aside class="ad-slot" data-ad-slot="in-content" aria-label="광고"><span class="ad-slot-tag">AD</span><span class="ad-slot-note">광고 영역</span></aside>
+</div></main>
+<footer class="site"><div class="wrap">
+  <p><b>한푼</b> — 직장인 돈 계산, 1분에 끝.</p>
+  <p>모든 계산은 방문자의 브라우저에서만 실행되며, 입력한 값은 서버로 전송·저장되지 않습니다.</p>
+  <p>기준 확인일 2026-12-16 · 근거: 국세청 안내, 조세특례제한법, 소득세법, 4대사회보험 정보연계센터</p>
+  <p>본 사이트의 결과는 참고용 추정값이며 세무·법률 자문이 아닙니다. 최종 금액은 회사 연말정산, 홈택스, 세무 전문가 확인을 우선하세요.</p>
+  <p class="foot-nav"><a href="../../index.html">계산기 전체</a> · <a href="../../games/index.html">미니게임</a> · <a href="../../product.html">유료 키트</a> · <a href="../../about.html">사이트 소개</a> · <a href="../../contact.html">문의</a> · <a href="../../privacy.html">개인정보처리방침</a> · <a href="../../terms.html">이용약관</a></p>
+  <p class="foot-copy">© 2026 한푼 · 개인이 운영하며 페이지의 광고로 운영비를 충당합니다.</p>
+</div></footer>
+<script src="../../assets/calc.js" defer></script>
+<script>
+/* 미니 스도쿠 — 날짜 시드로 매일 새 퍼즐, 난이도 3단계, 기록은 브라우저에 저장. 외부 의존 없음. */
+(function () {
+  'use strict';
+
+  var root = document.querySelector('[data-game="sudoku"]');
+  if (!root) { return; }
+
+  var boardEl = root.querySelector('.sdk-board');
+  var timeEl = root.querySelector('[data-time]');
+  var bestEl = root.querySelector('[data-best]');
+  var fillEl = root.querySelector('[data-fill]');
+  var overlay = root.querySelector('.sdk-overlay');
+  var overlayTitle = overlay.querySelector('h2');
+  var overlayText = overlay.querySelector('p');
+  var overlayBtn = overlay.querySelector('[data-again]');
+  var noteBtn = root.querySelector('[data-mode]');
+  var hintBtn = root.querySelector('[data-hint]');
+  var eraseBtn = root.querySelector('[data-erase]');
+  var newBtn = root.querySelector('[data-new]');
+  var dailyBtn = root.querySelector('[data-daily]');
+  var levelBtns = root.querySelectorAll('[data-level]');
+
+  var LEVELS = {
+    easy: { label: '쉬움', givens: 45 },
+    normal: { label: '보통', givens: 34 },
+    hard: { label: '어려움', givens: 28 }
+  };
+
+  var mem = {};
+  function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return mem[k] || null; } }
+  function lsSet(k, v) { mem[k] = String(v); try { window.localStorage.setItem(k, String(v)); } catch (e) {} }
+
+  var puzzle = new Int8Array(81);
+  var solution = new Int8Array(81);
+  var grid = new Int8Array(81);
+  var given = new Uint8Array(81);
+  var notes = [];
+  var level = 'normal';
+  var mode = 'fill';
+  var sel = -1;
+  var cells = [];
+  var hintsLeft = 3;
+  var elapsed = 0;
+  var timerId = 0;
+  var running = false;
+  var done = false;
+  var dailyMode = false;
+  var todayKey = dateKey(new Date());
+
+  for (var n = 0; n < 81; n++) { notes.push({}); }
+
+  function dateKey(d) {
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+  function pad(v) { return (v < 10 ? '0' : '') + v; }
+  function hhmmss(sec) { return pad(Math.floor(sec / 60)) + ':' + pad(sec % 60); }
+
+  /* ---------------- 난수 ---------------- */
+  function mulberry32(a) {
+    return function () {
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function shuffle(arr, rnd) {
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(rnd() * (i + 1));
+      var tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+    }
+    return arr;
+  }
+
+  var BITVAL = {};
+  for (var bv = 1; bv <= 9; bv++) { BITVAL[1 << bv] = bv; }
+
+  function popcount(m) {
+    var c = 0;
+    while (m) { m &= m - 1; c++; }
+    return c;
+  }
+
+  function boxOf(i) {
+    var r = (i / 9) | 0, c = i % 9;
+    return ((r / 3) | 0) * 3 + ((c / 3) | 0);
+  }
+
+  /* 해의 개수를 센다(2개 이상이면 조기 종료). g는 복사본을 넘긴다. */
+  function countSolutions(g, limit) {
+    var rows = new Int32Array(9), cols = new Int32Array(9), boxes = new Int32Array(9);
+    var i, v, bit;
+    for (i = 0; i < 81; i++) {
+      v = g[i];
+      if (!v) { continue; }
+      var r = (i / 9) | 0, c = i % 9, b = boxOf(i);
+      bit = 1 << v;
+      if ((rows[r] & bit) || (cols[c] & bit) || (boxes[b] & bit)) { return 0; }
+      rows[r] |= bit; cols[c] |= bit; boxes[b] |= bit;
+    }
+    var count = 0;
+    function rec() {
+      var bestI = -1, bestMask = 0, bestCount = 10, k, rr, cc, bb, used, mask, cnt, b2;
+      for (k = 0; k < 81; k++) {
+        if (g[k]) { continue; }
+        rr = (k / 9) | 0; cc = k % 9; bb = boxOf(k);
+        used = rows[rr] | cols[cc] | boxes[bb];
+        mask = (~used) & 0x3FE;
+        cnt = popcount(mask);
+        if (cnt < bestCount) {
+          bestCount = cnt; bestI = k; bestMask = mask;
+          if (cnt === 0) { break; }
+        }
+      }
+      if (bestI === -1) { count++; return count >= limit; }
+      if (bestCount === 0) { return false; }
+      rr = (bestI / 9) | 0; cc = bestI % 9; bb = boxOf(bestI);
+      mask = bestMask;
+      while (mask) {
+        b2 = mask & -mask;
+        mask ^= b2;
+        v = BITVAL[b2];
+        g[bestI] = v;
+        rows[rr] |= b2; cols[cc] |= b2; boxes[bb] |= b2;
+        var stop = rec();
+        g[bestI] = 0;
+        rows[rr] ^= b2; cols[cc] ^= b2; boxes[bb] ^= b2;
+        if (stop) { return true; }
+      }
+      return false;
+    }
+    rec();
+    return count;
+  }
+
+  function solveFull(rnd) {
+    var g = new Int8Array(81);
+    var rows = new Int32Array(9), cols = new Int32Array(9), boxes = new Int32Array(9);
+    function rec() {
+      var bestI = -1, bestMask = 0, bestCount = 10, k;
+      for (k = 0; k < 81; k++) {
+        if (g[k]) { continue; }
+        var used = rows[(k / 9) | 0] | cols[k % 9] | boxes[boxOf(k)];
+        var mask = (~used) & 0x3FE;
+        var cnt = popcount(mask);
+        if (cnt < bestCount) { bestCount = cnt; bestI = k; bestMask = mask; if (cnt === 0) { break; } }
+      }
+      if (bestI === -1) { return true; }
+      if (bestCount === 0) { return false; }
+      var rr = (bestI / 9) | 0, cc = bestI % 9, bb = boxOf(bestI);
+      var cands = [];
+      var mask = bestMask;
+      while (mask) { var bit = mask & -mask; mask ^= bit; cands.push(bit); }
+      shuffle(cands, rnd);
+      for (var i = 0; i < cands.length; i++) {
+        var b2 = cands[i], v = BITVAL[b2];
+        g[bestI] = v;
+        rows[rr] |= b2; cols[cc] |= b2; boxes[bb] |= b2;
+        if (rec()) { return true; }
+        g[bestI] = 0;
+        rows[rr] ^= b2; cols[cc] ^= b2; boxes[bb] ^= b2;
+      }
+      return false;
+    }
+    rec();
+    return g;
+  }
+
+  function generate(seed, targetGivens) {
+    var rnd = mulberry32(seed);
+    var sol = solveFull(rnd);
+    var pz = Int8Array.from(sol);
+    var order = [];
+    for (var i = 0; i < 81; i++) { order.push(i); }
+    shuffle(order, rnd);
+    var givens = 81;
+    for (var k = 0; k < order.length; k++) {
+      if (givens <= targetGivens) { break; }
+      var idx = order[k];
+      var keep = pz[idx];
+      pz[idx] = 0;
+      if (countSolutions(Int8Array.from(pz), 2) !== 1) {
+        pz[idx] = keep;
+      } else {
+        givens--;
+      }
+    }
+    return { puzzle: pz, solution: sol, givens: givens };
+  }
+
+  /* ---------------- 화면 ---------------- */
+  function buildBoard() {
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < 81; i++) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sdk-cell';
+      btn.setAttribute('data-i', String(i));
+      btn.setAttribute('role', 'gridcell');
+      var r = (i / 9) | 0, c = i % 9;
+      if (c % 3 === 2 && c !== 8) { btn.className += ' edge-r'; }
+      if (r % 3 === 2 && r !== 8) { btn.className += ' edge-b'; }
+      btn.innerHTML = '<span class="sdk-v"></span><span class="sdk-notes"></span>';
+      frag.appendChild(btn);
+      cells.push(btn);
+    }
+    boardEl.appendChild(frag);
+    boardEl.addEventListener('click', function (e) {
+      var target = e.target.closest ? e.target.closest('.sdk-cell') : null;
+      if (!target) { return; }
+      select(parseInt(target.getAttribute('data-i'), 10));
+    });
+    boardEl.addEventListener('keydown', onKey);
+  }
+
+  function conflicts() {
+    var bad = {};
+    var r, c, b, i, v;
+    for (r = 0; r < 9; r++) {
+      var seenR = {};
+      for (c = 0; c < 9; c++) {
+        i = r * 9 + c; v = grid[i];
+        if (!v) { continue; }
+        if (seenR[v] !== undefined) { bad[i] = 1; bad[seenR[v]] = 1; } else { seenR[v] = i; }
+      }
+    }
+    for (c = 0; c < 9; c++) {
+      var seenC = {};
+      for (r = 0; r < 9; r++) {
+        i = r * 9 + c; v = grid[i];
+        if (!v) { continue; }
+        if (seenC[v] !== undefined) { bad[i] = 1; bad[seenC[v]] = 1; } else { seenC[v] = i; }
+      }
+    }
+    for (b = 0; b < 9; b++) {
+      var seenB = {};
+      var br = ((b / 3) | 0) * 3, bc = (b % 3) * 3;
+      for (r = 0; r < 3; r++) {
+        for (c = 0; c < 3; c++) {
+          i = (br + r) * 9 + (bc + c); v = grid[i];
+          if (!v) { continue; }
+          if (seenB[v] !== undefined) { bad[i] = 1; bad[seenB[v]] = 1; } else { seenB[v] = i; }
+        }
+      }
+    }
+    return bad;
+  }
+
+  function render() {
+    var bad = conflicts();
+    var selV = sel >= 0 ? grid[sel] : 0;
+    var selR = sel >= 0 ? (sel / 9) | 0 : -1;
+    var selC = sel >= 0 ? sel % 9 : -1;
+    var selB = sel >= 0 ? boxOf(sel) : -1;
+    var filled = 0;
+
+    for (var i = 0; i < 81; i++) {
+      var el = cells[i];
+      var v = grid[i];
+      if (v) { filled++; }
+      var cls = 'sdk-cell';
+      if (i % 9 % 3 === 2 && i % 9 !== 8) { cls += ' edge-r'; }
+      if (((i / 9) | 0) % 3 === 2 && ((i / 9) | 0) !== 8) { cls += ' edge-b'; }
+      if (given[i]) { cls += ' given'; }
+      if (i === sel) { cls += ' sel'; }
+      else if (sel >= 0) {
+        var sameBox = boxOf(i) === selB;
+        if (((i / 9) | 0) === selR || i % 9 === selC || sameBox) { cls += ' peer'; }
+        if (v && v === selV) { cls += ' same'; }
+      }
+      if (bad[i]) { cls += ' bad'; }
+      el.className = cls;
+      var vEl = el.firstChild;
+      var nEl = el.lastChild;
+      if (v) {
+        vEl.textContent = v;
+        nEl.textContent = '';
+      } else {
+        vEl.textContent = '';
+        var keys = Object.keys(notes[i]);
+        if (keys.length) {
+          var html = '';
+          for (var d = 1; d <= 9; d++) { html += '<i>' + (notes[i][d] ? d : '') + '</i>'; }
+          nEl.innerHTML = html;
+        } else {
+          nEl.textContent = '';
+        }
+      }
+    }
+    if (fillEl) { fillEl.textContent = filled + '/81'; }
+  }
+
+  function select(i) {
+    sel = i;
+    render();
+  }
+
+  function clearNotesInPeers(i, v) {
+    var r = (i / 9) | 0, c = i % 9, b = boxOf(i);
+    for (var k = 0; k < 81; k++) {
+      if ((k / 9 | 0) === r || k % 9 === c || boxOf(k) === b) {
+        if (notes[k][v]) { delete notes[k][v]; }
+      }
+    }
+  }
+
+  function input(v) {
+    if (sel < 0 || given[sel] || done) { return; }
+    if (mode === 'note') {
+      if (grid[sel]) { return; }
+      if (notes[sel][v]) { delete notes[sel][v]; } else { notes[sel][v] = 1; }
+      render();
+      return;
+    }
+    if (grid[sel] === v) {
+      grid[sel] = 0;
+      render();
+      return;
+    }
+    grid[sel] = v;
+    delete notes[sel];
+    notes[sel] = {};
+    clearNotesInPeers(sel, v);
+    render();
+    startTimer();
+    checkDone();
+  }
+
+  function erase() {
+    if (sel < 0 || given[sel] || done) { return; }
+    grid[sel] = 0;
+    notes[sel] = {};
+    render();
+  }
+
+  function hint() {
+    if (done || hintsLeft <= 0) { return; }
+    var empty = [];
+    for (var i = 0; i < 81; i++) { if (!grid[i] || grid[i] !== solution[i]) { if (!given[i]) { empty.push(i); } } }
+    if (!empty.length) { return; }
+    var pick = empty[Math.floor(Math.random() * empty.length)];
+    grid[pick] = solution[pick];
+    notes[pick] = {};
+    clearNotesInPeers(pick, solution[pick]);
+    hintsLeft--;
+    hintBtn.textContent = '힌트 ' + hintsLeft;
+    if (hintsLeft <= 0) { hintBtn.disabled = true; }
+    sel = pick;
+    render();
+    startTimer();
+    checkDone();
+  }
+
+  function checkDone() {
+    for (var i = 0; i < 81; i++) { if (!grid[i]) { return; } }
+    var bad = conflicts();
+    if (Object.keys(bad).length) { return; }
+    done = true;
+    stopTimer();
+    var secs = Math.max(1, elapsed);   // 1초 안에 끝난 경우에도 기록이 '0'으로 보이지 않게
+    var key = dailyMode ? 'daily' : level;
+    var bestKey = 'hanpun.sudoku.best.' + key;
+    var prev = parseInt(lsGet(bestKey), 10) || 0;
+    var record = !prev || secs < prev;
+    if (record) { lsSet(bestKey, secs); }
+    if (dailyMode) { lsSet('hanpun.sudoku.daily', JSON.stringify({ date: todayKey, seconds: secs })); }
+    updateBestLabel();
+    overlayTitle.textContent = record ? '새 기록!' : '완성했습니다';
+    overlayText.textContent = hhmmss(secs) + ' 만에 ' + (dailyMode ? '오늘의 퍼즐' : LEVELS[level].label + ' 퍼즐') + '을 끝냈습니다.'
+      + (record ? ' 최고 기록을 갱신했어요.' : ' 최고 기록은 ' + hhmmss(prev) + '.');
+    overlayBtn.textContent = '새 퍼즐';
+    overlay.classList.add('show');
+    overlay.setAttribute('aria-hidden', 'false');
+  }
+
+  function updateBestLabel() {
+    if (!bestEl) { return; }
+    if (dailyMode) {
+      var rec = null;
+      try { rec = JSON.parse(lsGet('hanpun.sudoku.daily') || 'null'); } catch (e) { rec = null; }
+      bestEl.textContent = (rec && rec.date === todayKey) ? hhmmss(rec.seconds) : '-';
+    } else {
+      var v = parseInt(lsGet('hanpun.sudoku.best.' + level), 10) || 0;
+      bestEl.textContent = v ? hhmmss(v) : '-';
+    }
+  }
+
+  function startTimer() {
+    if (running || done) { return; }
+    running = true;
+    timerId = setInterval(function () {
+      elapsed++;
+      timeEl.textContent = hhmmss(elapsed);
+    }, 1000);
+  }
+  function stopTimer() {
+    running = false;
+    if (timerId) { clearInterval(timerId); timerId = 0; }
+  }
+
+  function showLoading() {
+    overlayTitle.textContent = '퍼즐 준비 중';
+    overlayText.textContent = '잠시만 기다려 주세요.';
+    overlayBtn.textContent = '확인';
+    overlay.classList.add('show');
+    overlay.setAttribute('aria-hidden', 'false');
+  }
+  function hideOverlay() {
+    overlay.classList.remove('show');
+    overlay.setAttribute('aria-hidden', 'true');
+  }
+
+  function load(seed, levelKey, isDaily) {
+    stopTimer();
+    done = false;
+    dailyMode = !!isDaily;
+    if (levelKey) { level = levelKey; }
+    sel = -1;
+    hintsLeft = 3;
+    hintBtn.disabled = false;
+    hintBtn.textContent = '힌트 3';
+    elapsed = 0;
+    timeEl.textContent = '00:00';
+    grid = new Int8Array(81);
+    given = new Uint8Array(81);
+    for (var i = 0; i < 81; i++) { notes[i] = {}; }
+    showLoading();
+
+    setTimeout(function () {
+      var target = LEVELS[level].givens;
+      var gen = generate(seed, target);
+      puzzle = gen.puzzle;
+      solution = gen.solution;
+      for (var k = 0; k < 81; k++) {
+        grid[k] = puzzle[k];
+        given[k] = puzzle[k] ? 1 : 0;
+      }
+      updateBestLabel();
+      render();
+      hideOverlay();
+      startTimer();
+    }, 30);
+  }
+
+  function seedFor(text) {
+    var h = 2166136261;
+    for (var i = 0; i < text.length; i++) {
+      h ^= text.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function setLevel(levelKey) {
+    level = levelKey;
+    dailyMode = false;
+    Array.prototype.forEach.call(levelBtns, function (b) {
+      var on = b.getAttribute('data-level') === levelKey;
+      b.className = on ? 'on' : '';
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    load(seedFor(levelKey + ':' + Date.now()), levelKey, false);
+  }
+
+  function newPuzzle() {
+    if (dailyMode) { setLevel(level); return; }
+    load(seedFor(level + ':' + Date.now()), level, false);
+  }
+
+  function toggleNote() {
+    mode = mode === 'note' ? 'fill' : 'note';
+    noteBtn.textContent = mode === 'note' ? '메모 켜짐' : '메모 꺼짐';
+    noteBtn.className = mode === 'note' ? 'on' : '';
+  }
+
+  function onKey(e) {
+    if (e.key >= '1' && e.key <= '9') { e.preventDefault(); input(parseInt(e.key, 10)); return; }
+    if (e.key === 'n' || e.key === 'N') { e.preventDefault(); toggleNote(); return; }
+    if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') { e.preventDefault(); erase(); return; }
+    if (sel < 0) { return; }
+    var r = (sel / 9) | 0, c = sel % 9;
+    if (e.key === 'ArrowLeft' && c > 0) { e.preventDefault(); select(sel - 1); }
+    else if (e.key === 'ArrowRight' && c < 8) { e.preventDefault(); select(sel + 1); }
+    else if (e.key === 'ArrowUp' && r > 0) { e.preventDefault(); select(sel - 9); }
+    else if (e.key === 'ArrowDown' && r < 8) { e.preventDefault(); select(sel + 9); }
+  }
+
+  Array.prototype.forEach.call(root.querySelectorAll('.sdk-numpad [data-num]'), function (b) {
+    b.addEventListener('click', function () { input(parseInt(b.getAttribute('data-num'), 10)); });
+  });
+  Array.prototype.forEach.call(levelBtns, function (b) {
+    b.addEventListener('click', function () { setLevel(b.getAttribute('data-level')); });
+  });
+  noteBtn.addEventListener('click', toggleNote);
+  hintBtn.addEventListener('click', hint);
+  eraseBtn.addEventListener('click', erase);
+  newBtn.addEventListener('click', newPuzzle);
+  overlayBtn.addEventListener('click', newPuzzle);
+  if (dailyBtn) {
+    dailyBtn.addEventListener('click', function () {
+      dailyMode = true;
+      load(seedFor('daily:' + todayKey), 'normal', true);
+      Array.prototype.forEach.call(levelBtns, function (b) { b.className = ''; b.setAttribute('aria-pressed', 'false'); });
+    });
+  }
+
+  buildBoard();
+  load(seedFor('normal:' + todayKey), 'normal', false);
+
+  /* 검증용 창구: ?test=1 일 때만 채우기 도우미를 연다 */
+  var testing = /(\?|&)test=1/.test(window.location.search);
+  window.HanpunSudoku = {
+    snapshot: function () {
+      return {
+        level: level, daily: dailyMode, sel: sel, done: done, elapsed: elapsed,
+        hintsLeft: hintsLeft, givens: Array.prototype.reduce.call(given, function (a, b) { return a + b; }, 0),
+        grid: Array.prototype.slice.call(grid), solution: Array.prototype.slice.call(solution),
+        best: bestEl ? bestEl.textContent : ''
+      };
+    },
+    input: input, select: select, setLevel: setLevel,
+    checkPuzzle: testing ? function () {
+      /* 현재 퍼즐의 해가 정확히 하나인지, 정답 판이 유효한지 확인한다(검증 전용) */
+      return {
+        givens: Array.prototype.reduce.call(given, function (a, b) { return a + b; }, 0),
+        solutions: countSolutions(Int8Array.from(puzzle), 3),
+        solutionValid: countSolutions(Int8Array.from(solution), 2)
+      };
+    } : null,
+    fillSolution: testing ? function () {
+      for (var i = 0; i < 81; i++) { grid[i] = solution[i]; given[i] = 1; }
+      render(); checkDone();
+    } : null
+  };
+})();
+
+</script>
+</body>
+</html>
