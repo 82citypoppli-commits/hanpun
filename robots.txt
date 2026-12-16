@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://82citypoppli-commits.github.io/hanpun/sitemap.xml
+Sitemap: https://hanpun.app/sitemap.xml
